@@ -36,6 +36,7 @@ Setup
   hgroups extension                 show the extension folder and how to load it
   hgroups status                    check daemon and Chrome connection
   hgroups completions <bash|zsh>    print the shell completion script
+  hgroups mcp                       run as an MCP server on stdin/stdout (for AI assistants)
   hgroups daemon [stop]             run the bridge daemon in the foreground (normally auto-started)
 
 Tabs
@@ -393,6 +394,11 @@ const sub = {
   async extension(_a, _o, log) {
     const dir = fileURLToPath(new URL('../extension', import.meta.url));
     log(`Extension folder: ${dir}\n\n1. Open chrome://extensions and enable Developer mode\n2. Click "Load unpacked" and choose the folder above\n3. Run: hgroups status`);
+  },
+
+  async mcp() {
+    const { serve } = await import('./mcp.js');
+    await serve();
   },
 
   async daemon(args, _o, log) {

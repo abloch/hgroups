@@ -34,6 +34,7 @@ Close 1 tab? [y/N]
 - Move tabs between groups and windows.
 - Organize automatically: group by site, group by topic (your own rules file), sort, remove duplicate tabs.
 - Safe by default: anything that closes tabs shows a preview and asks first. `--dry-run` previews any change.
+- MCP server (`hgroups mcp`) so AI assistants can inspect and organize your tabs, with closing restricted to tabs they name by id.
 - Shell completion for bash and zsh, including your live group names and tab ids.
 
 ## Requirements
@@ -430,11 +431,56 @@ Prints the folder of the browser extension and the steps to load it.
 
 Prints the shell completion script for that shell. See [Shell completion](#shell-completion).
 
+#### `hgroups mcp`
+
+Runs the MCP server for AI assistants on stdin/stdout; see [Use with AI assistants](#use-with-ai-assistants-mcp).
+
 #### `hgroups daemon [stop]`
 
 The daemon that connects the CLI to the extension normally starts itself on first use and keeps
 running. `hgroups daemon` runs it in the foreground (useful for debugging); `hgroups daemon stop`
 stops a running one.
+
+## Use with AI assistants (MCP)
+
+`hgroups mcp` runs a [Model Context Protocol](https://modelcontextprotocol.io) server on
+stdin/stdout, so an AI assistant can work with your tabs. It needs the same setup as the CLI
+(extension loaded, browser open) and has no dependencies.
+
+Add it to your client's MCP configuration. For Claude Desktop (`claude_desktop_config.json`) and
+most other clients that use the `mcpServers` format:
+
+```json
+{
+  "mcpServers": {
+    "hgroups": { "command": "hgroups", "args": ["mcp"] }
+  }
+}
+```
+
+For Claude Code: `claude mcp add hgroups -- hgroups mcp`. If your client does not find `hgroups`
+on its `PATH`, use the full path (`which hgroups`) as the command, or `node` with
+`/path/to/helium-groups/bin/hgroups.js mcp`.
+
+**Tools**
+
+| Tool | What it does |
+| --- | --- |
+| `list_tabs`, `list_groups` | Same output as `hgroups tabs` (filters: `query`, `domain`, `group`, `window`) and `hgroups groups` |
+| `find_duplicates` | Shows duplicate tabs; closes nothing |
+| `open_tabs`, `focus_tab` | Open http(s) tabs, optionally into a group; switch to a tab |
+| `create_group`, `add_to_group`, `ungroup_tabs`, `ungroup_group`, `rename_group`, `set_group_color`, `collapse_groups`, `move_group`, `move_tabs`, `pin_tabs` | Same as the matching `hgroups group` / `hgroups tabs` commands |
+| `organize_tabs`, `sort_tabs` | `hgroups organize` and `hgroups sort`, with `dry_run` to preview |
+| `close_tabs` | Closes exactly the tab ids it is given (at most 50 per call) |
+
+**Safety.** The CLI asks for confirmation before closing, which cannot work in an MCP session.
+Instead, closing is only possible through `close_tabs`, which accepts nothing but a list of tab ids:
+no text match, domain, group or "all" selector, and no closing a whole group or all duplicates in
+one step. Unknown ids fail the whole call before anything is closed. The server also sends the
+assistant instructions (list before acting, preview bulk changes, announce what will be closed,
+leave pinned and active tabs alone unless asked), but those are guidance, not enforcement; whether
+your client asks you to approve each tool call is up to the client. Closed tabs are not restorable
+through this server (use your browser's "reopen closed tab").
 
 ## How it works
 
@@ -472,7 +518,7 @@ The tests run the real CLI and daemon against an in-memory fake of the Chrome AP
 
 ```
 bin/          CLI entry point
-src/          commands, daemon, planning (grouping and sorting), formatting
+src/          commands, MCP server, daemon, planning (grouping and sorting), formatting
 extension/    the companion browser extension (Manifest V3)
 completions/  bash and zsh completion
 test/         tests and the fake browser

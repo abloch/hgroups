@@ -46,7 +46,7 @@ _hgroups() {
 
   local cmd=${pos[0]} verb=${pos[1]}
   if ((${#pos[@]} == 0)); then
-    COMPREPLY=($(compgen -W "tabs list ls groups group organize sort status extension daemon help" -- "$cur")); return
+    COMPREPLY=($(compgen -W "tabs list ls groups group organize sort status extension mcp daemon help" -- "$cur")); return
   fi
   case $cmd in
     tabs|list|ls)

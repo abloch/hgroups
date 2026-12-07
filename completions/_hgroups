@@ -63,6 +63,7 @@ _hgroups() {
         sort:"sort tabs"
         status:"check daemon and browser connection"
         extension:"show the extension folder"
+        mcp:"run as an MCP server for AI assistants"
         daemon:"run the bridge daemon"
         help:"show help"
       )' ;;
