@@ -1,0 +1,9 @@
+{
+  "manifest_version": 3,
+  "name": "helium-groups bridge",
+  "version": "0.1.0",
+  "description": "Lets the local hgroups CLI manage tabs and tab groups.",
+  "permissions": ["tabs", "tabGroups", "alarms"],
+  "host_permissions": ["http://127.0.0.1/*"],
+  "background": { "service_worker": "background.js" }
+}

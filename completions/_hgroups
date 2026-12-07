@@ -1,0 +1,119 @@
+#compdef hgroups
+# zsh completion for hgroups. Either:
+#   - put this file in a directory on $fpath (before compinit); `make install` does this, or
+#   - add to ~/.zshrc (after compinit):  eval "$(hgroups completions zsh)"
+
+_hgroups_live() { # $1 = groups|tabs, $2 = tag/description
+  local -a items
+  local line id title
+  for line in ${(f)"$(hgroups __complete $1 2>/dev/null)"}; do
+    id=${line%%$'\t'*}; title=${line#*$'\t'}
+    [[ -n $id ]] && items+=("${id}:${title//:/\\:}")
+  done
+  _describe -t $1 $2 items
+}
+
+_hgroups_group() {
+  _hgroups_live groups group
+  local -a titles
+  titles=(${(f)"$(hgroups __complete groups 2>/dev/null | awk -F'\t' '$2 != "" { print $2 }')"})
+  (( $#titles )) && compadd -- $titles
+}
+_hgroups_tab() { _hgroups_live tabs tab }
+_hgroups_color() { compadd -- grey blue red yellow green pink purple cyan orange }
+
+_hgroups() {
+  local -a colors; colors=(grey blue red yellow green pink purple cyan orange)
+  local curcontext="$curcontext" state line
+  typeset -A opt_args
+
+  _arguments -C -A '-*' \
+    '(-y --yes)'{-y,--yes}'[skip confirmation]' \
+    '(-n --dry-run)'{-n,--dry-run}'[preview only, change nothing]' \
+    '--json[machine-readable output]' \
+    '(-a --all)'{-a,--all}'[select all tabs / groups]' \
+    '--regroup[regroup tabs that are already in a group]' \
+    '(-h --help)'{-h,--help}'[show help]' \
+    '(-w --window)'{-w,--window}'[window id or "current"]:window:' \
+    '(-g --group)'{-g,--group}'[group name, id or "none"]:group:->groupnone' \
+    '(-m --match)'{-m,--match}'[text or /regex/ in title or url]:text:' \
+    '(-d --domain)'{-d,--domain}'[domain]:domain:' \
+    '--by[sort key]:key:(domain title url accessed)' \
+    '(-c --color)'{-c,--color}'[group color]:color:_hgroups_color' \
+    '--min[minimum tabs per group]:number:' \
+    '--level[site grouping level]:level:(domain host)' \
+    '--rules[topic rules file]:file:_files' \
+    '--index[position in the tab strip]:index:' \
+    '--to-group[move into group ("none" to ungroup)]:group:->groupnone' \
+    '1: :->cmd' \
+    '*:: :->args' && return
+
+  case $state in
+    groupnone)
+      _hgroups_group
+      compadd -- none ;;
+    cmd)
+      _describe -t commands command '(
+        tabs:"list and manage tabs"
+        list:"list tabs"
+        ls:"list tabs"
+        groups:"list groups"
+        group:"manage groups"
+        organize:"auto-group tabs"
+        sort:"sort tabs"
+        status:"check daemon and browser connection"
+        extension:"show the extension folder"
+        daemon:"run the bridge daemon"
+        help:"show help"
+      )' ;;
+    args)
+      # words[1] is the command; options may appear anywhere
+      local prev=$words[CURRENT-1] w skip=0
+      local -a pos
+      local opts=(--yes -y --dry-run -n --json --all -a --regroup --help -h --window -w --group -g --match -m --domain -d --by --color -c --min --level --rules --index --to-group)
+      case $prev in
+        --to-group|--group|-g) _hgroups_group; compadd -- none; return ;;
+        --color|-c) _hgroups_color; return ;;
+        --by) compadd -- domain title url accessed; return ;;
+        --level) compadd -- domain host; return ;;
+        --rules) _files; return ;;
+        --window|-w) compadd -- current; return ;;
+        --min|--index|--match|-m|--domain|-d) return ;;
+      esac
+      if [[ $PREFIX == -* ]]; then compadd -- $opts; return; fi
+      for w in ${words[1,CURRENT-1]}; do
+        if (( skip )); then skip=0; continue; fi
+        case $w in
+          --color|-c|--by|--level|--rules|--window|-w|--group|-g|--to-group|--min|--index|--match|-m|--domain|-d) skip=1 ;;
+          -*) ;;
+          *) pos+=($w) ;;
+        esac
+      done
+      # pos[1] = command, pos[2] = sub-command, ...; the word being completed is number $#pos+1
+      case $pos[1] in
+        tabs)
+          if (( $#pos == 1 )); then
+            _values 'tabs command' list search focus new move pin unpin ungroup close dedupe rename
+          else
+            case $pos[2] in list|focus|move|pin|unpin|ungroup|close) _hgroups_tab ;; esac
+          fi ;;
+        group)
+          if (( $#pos == 1 )); then
+            _values 'group command' new create add rename color collapse expand ungroup move close
+          else
+            case $pos[2] in
+              add|rename|collapse|expand|ungroup|move|close)
+                if (( $#pos == 2 )); then _hgroups_group
+                elif [[ $pos[2] == add ]]; then _hgroups_tab; fi ;;
+              color) if (( $#pos == 2 )); then _hgroups_group; else _hgroups_color; fi ;;
+              create) (( $#pos >= 3 )) && _hgroups_tab ;;
+            esac
+          fi ;;
+        organize) (( $#pos == 1 )) && _values 'mode' site topic ;;
+        daemon) (( $#pos == 1 )) && _values 'action' stop ;;
+        list|ls) _hgroups_tab ;;
+      esac ;;
+  esac
+}
+
+if [[ $funcstack[1] == _hgroups ]]; then _hgroups "$@"; else compdef _hgroups hgroups; fi

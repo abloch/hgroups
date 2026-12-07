@@ -1,0 +1,10 @@
+{
+  "name": "helium-groups",
+  "version": "0.1.0",
+  "description": "CLI to manage Chrome tabs and tab groups through a small companion extension",
+  "type": "module",
+  "bin": { "hgroups": "bin/hgroups.js" },
+  "scripts": { "test": "node --test test/" },
+  "engines": { "node": ">=20" },
+  "license": "MIT"
+}
