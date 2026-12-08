@@ -516,10 +516,15 @@ npm test       # or: make test
 The tests run the real CLI and daemon against an in-memory fake of the Chrome API
 (`test/mock-chrome.js`), so they do not touch your browser.
 
+To publish the extension, `make extension-zip` builds the upload package in `dist/`; the store
+listing text, permission justifications and screenshots are in `store/` (see `store/LISTING.md`),
+and the privacy policy is `PRIVACY.md`.
+
 ```
 bin/          CLI entry point
 src/          commands, MCP server, daemon, planning (grouping and sorting), formatting
 extension/    the companion browser extension (Manifest V3)
+store/        Chrome Web Store listing text, screenshots and the script that renders them
 completions/  bash and zsh completion
 test/         tests and the fake browser
 ```
